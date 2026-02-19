@@ -1,0 +1,39 @@
+# Image Scanner Executor - Example Configuration
+
+scanner:
+  default: "grype"
+
+  grype:
+    enabled: true
+    db_path: "/var/lib/grype/db"
+    update_interval: "24h"
+    update_on_startup: false
+    cache_results: true
+    cache_ttl: "1h"
+
+  trivy:
+    enabled: false
+    db_path: "/var/lib/trivy/db"
+    update_interval: "24h"
+
+  xray:
+    enabled: false
+    url: "https://your-company.jfrog.io/xray"
+    credentials:
+      env_var: "XRAY_TOKEN"
+
+scanner_policies:
+  - pattern: "*.jfrog.io/*"
+    scanner: "xray"
+  - pattern: "*"
+    scanner: "grype"
+
+scanning:
+  parallel_scans: 5
+  timeout_seconds: 300
+  retry_on_failure: true
+  max_retries: 3
+
+version_finding:
+  max_versions_to_check: 10
+  default_constraint: "~MAJOR.MINOR"

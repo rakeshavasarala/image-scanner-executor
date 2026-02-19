@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-scanner-executor
+  namespace: opscontrolroom-system
+  labels:
+    app: image-scanner-executor
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: image-scanner-executor
+  template:
+    metadata:
+      labels:
+        app: image-scanner-executor
+    spec:
+      serviceAccountName: image-scanner-executor
+      containers:
+      - name: executor
+        image: your-registry/image-scanner-executor:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 50051
+          name: grpc
+        env:
+        - name: SCANNER_DEFAULT
+          value: "grype"
+        - name: GRYPE_DB_PATH
+          value: "/var/lib/grype/db"
+        - name: PARALLEL_SCANS
+          value: "5"
+        - name: SCAN_TIMEOUT_SECONDS
+          value: "300"
+        volumeMounts:
+        - name: grype-db
+          mountPath: /var/lib/grype/db
+        - name: config
+          mountPath: /etc/image-scanner
+          readOnly: true
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          tcpSocket:
+            port: 50051
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          tcpSocket:
+            port: 50051
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      volumes:
+      - name: grype-db
+        emptyDir: {}
+      - name: config
+        configMap:
+          name: image-scanner-config
+          optional: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: image-scanner-executor
+  namespace: opscontrolroom-system
+spec:
+  type: ClusterIP
+  ports:
+  - port: 50051
+    targetPort: 50051
+    name: grpc
+  selector:
+    app: image-scanner-executor
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: image-scanner-executor
+  namespace: opscontrolroom-system

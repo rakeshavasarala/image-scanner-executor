@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: image-scanner-config
+  namespace: opscontrolroom-system
+data:
+  image-scanner.yaml: |
+    scanner:
+      default: grype
+      grype:
+        enabled: true
+        db_path: /var/lib/grype/db
+      xray:
+        enabled: false
+    scanning:
+      parallel_scans: 5
+      timeout_seconds: 300
